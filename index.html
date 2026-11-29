@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EcoCan Contador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: entusiasta, escolar, claro; números grandes que motivan
+   IDEA: el propio contenedor de reciclaje que se va llenando hacia la siguiente meta
+   PICTURE: bote dibujado en SVG con nivel de llenado = progreso a la meta actual
+   COLOUR and TYPE: azul petróleo dominante, blanco, amarillo de acento; Fredoka + Figtree
+   LAYOUT: bote + botones arriba, impacto en franja, metas como escalera de premios */
+:root{color-scheme:light dark;--bg:light-dark(#f4f8fa,#0c1a22);--ink:light-dark(#0d2330,#e8f1f5);--mut:light-dark(#4d6573,#9db4c0);--pri:#0b5c7d;--pri2:light-dark(#0b5c7d,#1d86ad);--acc:#ffc93c;--card:light-dark(#fff,#132a36);--line:light-dark(#d6e3ea,#23404f);--lat:#9aa9b3}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Fredoka,Figtree,sans-serif}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--pri);color:#fff}
+.hero h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 4px;text-wrap:balance}
+.hero p{margin:0;color:#cfe6f0}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,48px);align-items:center;margin-top:24px}
+.bin{position:relative;min-height:360px}.bin>svg{position:absolute;inset:0;width:100%;height:100%}
+.tot{text-align:center;margin-bottom:18px}
+.big{font-size:clamp(56px,10vw,96px);line-height:1;font-weight:700;color:var(--acc)}
+.tot small{display:block;color:#cfe6f0;font-size:16px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.box{background:rgba(255,255,255,.1);border-radius:16px;padding:14px}
+.box h2{margin:0;font-size:20px;display:flex;justify-content:space-between;align-items:baseline}
+.box h2 b{font-size:32px;color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{font:600 16px Figtree,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.add{background:var(--acc);color:#0d2330;flex:1 1 auto;font-size:18px}
+.sm{background:rgba(255,255,255,.18);color:#fff}
+.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center;justify-content:space-between}
+#st{font-size:13px;color:#cfe6f0}
+.confirm{display:none;background:#fff;color:#0d2330;border-radius:12px;padding:12px;margin-top:10px}
+.confirm.on{display:block}
+.confirm button{margin:8px 8px 0 0}
+.danger{background:#c8371e;color:#fff}
+h2.t{font-size:clamp(26px,3.5vw,34px);line-height:1.1;margin:0 0 6px}
+.sub{color:var(--mut);margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.k b{display:block;font:700 clamp(28px,4vw,36px)/1.1 Fredoka,sans-serif;color:var(--pri2);white-space:nowrap}
+.k span{color:var(--mut);font-size:15px}
+.goals{display:grid;gap:12px}
+.g{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.g.done{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.g h3{margin:0;font-size:17px}
+.g p{margin:0;color:var(--mut);font-size:15px;grid-column:1/-1}
+.tag{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--line);white-space:nowrap}
+.done .tag{background:var(--acc);color:#0d2330}
+.meter{grid-column:1/-1;height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--pri2);border-radius:99px;transition:width .5s}
+.done .meter i{background:var(--acc)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+foot,footer{color:var(--mut);font-size:14px}
+footer a{color:var(--pri2)}
+@media(max-width:760px){.top,.two{grid-template-columns:1fr}.bin{min-height:280px}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}#lvl{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band hero"><div class="wrap">
+  <h1>EcoCan: contador de reciclaje</h1>
+  <p>TecNM Campus Colima · Desarrollo Sustentable</p>
+  <div class="top">
+    <div class="bin"><svg id="svg" viewBox="0 0 300 360" role="img" aria-label="Contenedor llenándose hacia la siguiente meta">
+      <defs>
+        <clipPath id="cp"><path d="M62 78 L238 78 L222 330 Q220 342 208 342 L92 342 Q80 342 78 330 Z"/></clipPath>
+        <linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#ffd966"/><stop offset="1" stop-color="#f0ae1c"/></linearGradient>
+      </defs>
+      <ellipse cx="150" cy="348" rx="100" ry="9" fill="#000" opacity=".22"/>
+      <path d="M62 78 L238 78 L222 330 Q220 342 208 342 L92 342 Q80 342 78 330 Z" fill="#0a4a65"/>
+      <g clip-path="url(#cp)"><rect id="lvl" x="40" y="342" width="220" height="0" fill="url(#gl)" style="transition:y .6s,height .6s"/></g>
+      <path d="M62 78 L238 78 L222 330 Q220 342 208 342 L92 342 Q80 342 78 330 Z" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3"/>
+      <path d="M86 92 L100 320" stroke="#fff" stroke-opacity=".25" stroke-width="8" stroke-linecap="round"/>
+      <rect x="48" y="56" width="204" height="26" rx="10" fill="#e8f1f5"/>
+      <rect x="110" y="64" width="80" height="9" rx="4.5" fill="#0a4a65"/>
+      <g transform="translate(150 205)" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".9">
+        <path d="M-14 -34 L0 -56 L14 -34"/><path d="M0 -56 L-6 -44 M0 -56 L10 -48"/>
+        <path d="M30 -6 L40 18 L14 18"/><path d="M-30 -6 L-40 18 L-14 18"/>
+      </g>
+      <text id="pct" x="150" y="268" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="30" font-weight="700" fill="#fff">0%</text>
+      <text id="nx" x="150" y="296" text-anchor="middle" font-family="Figtree,sans-serif" font-size="14" fill="#fff">hacia la siguiente meta</text>
+    </svg></div>
+    <div>
+      <div class="tot"><div class="big" id="total">0</div><small>envases reciclados en total</small></div>
+      <div class="split">
+        <div class="box"><h2>Botellas PET <b id="nb">0</b></h2>
+          <div class="row"><button class="add" data-t="b" data-n="1">+1</button><button class="sm" data-t="b" data-n="5">+5</button><button class="sm" data-t="b" data-n="-1" aria-label="Quitar una botella">−1</button></div></div>
+        <div class="box"><h2>Latas <b id="nl">0</b></h2>
+          <div class="row"><button class="add" data-t="l" data-n="1">+1</button><button class="sm" data-t="l" data-n="5">+5</button><button class="sm" data-t="l" data-n="-1" aria-label="Quitar una lata">−1</button></div></div>
+      </div>
+      <div class="bar"><span id="st">Cargando…</span><button class="ghost" id="rst">Reiniciar</button></div>
+      <div class="confirm" id="cf">¿Seguro que quieres poner el contador en cero? No se puede deshacer.<br>
+        <button class="danger" id="yes">Sí, reiniciar</button><button id="no" style="background:#e8f1f5">Cancelar</button></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2 class="t">Lo que ya le ahorramos al planeta</h2>
+  <p class="sub">Se calcula solo con lo que llevamos. Son estimaciones con factores promedio publicados.</p>
+  <div class="grid" id="imp"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 class="t">Metas: ¿qué se puede hacer con lo que juntamos?</h2>
+  <p class="sub">Cada meta se va llenando conforme reciclamos. Las cantidades son aproximadas.</p>
+  <div class="two">
+    <div><h3>Con botellas PET</h3><div class="goals" id="gb"></div></div>
+    <div><h3>Con latas de aluminio</h3><div class="goals" id="gl2"></div></div>
+  </div>
+</div></section>
+
+<footer class="band" style="padding-top:0"><div class="wrap">
+  <p><b>Factores usados:</b> botella PET ≈ 25 g; lata ≈ 15 g. Reciclar 1 t de plástico ahorra ≈ 5,774 kWh y 3.32 t de CO₂; 1 t de aluminio ahorra ≈ 14,000 kWh y ≈ 9 t de CO₂. TV ≈ 70 W, foco 60 W, carga de celular ≈ 0.015 kWh, auto ≈ 0.12 kg CO₂/km.</p>
+  <p>Fuentes: <a href="https://www.tucomunidad.unam.mx/galeria/sustentabilidad/4_como_separar_botellas.pdf">UNAM – Cómo separar botellas</a> · <a href="https://homegrail.com/?p=110122">Homegrail – recycling facts</a> · <a href="https://extension.msstate.edu/publications/recycling-aluminum-smashing-idea">Mississippi State Extension</a> · <a href="https://climate.selectra.com/es/reciclaje?page=0">Selectra</a> · <a href="https://www.chilango.com/ocio/reciclar-botellas-de-refresco/">Chilango – ecoladrillos</a> · <a href="https://observador.cr/capsulas-de-cafe-se-reutilizan-para-elaborar-madera-plastica-campana-invita-a-no-botarlas/">El Observador – madera plástica</a></p>
+</footer>
+
+<script>
+{
+const F={b:{g:25,kwh:5.774e-3*25,co2:3.32e-3*25},l:{g:15,kwh:14e-3*15,co2:9e-3*15}};
+const GB=[
+ {n:6,t:"Mesita de centro",d:"6 botellas como patas + una tabla y pintura (reutilización directa)."},
+ {n:22,t:"1 playera de PET reciclado",d:"El PET se convierte en fibra textil."},
+ {n:200,t:"Huerto vertical de 50 macetas",d:"Cortando botellas de 2 L en macetas colgantes para jardineras del Tec."},
+ {n:1000,t:"1 banca de madera plástica",d:"≈ 25 kg de plástico triturado y prensado para una banca de 3 personas."},
+ {n:2000,t:"Casita de 18 m² con ecoladrillos",d:"Botellas rellenas de plástico compactado como bloques de construcción."},
+ {n:4000,t:"Mesa de picnic con bancas para la cafetería",d:"≈ 100 kg de madera plástica: mobiliario para el campus."}];
+const GL=[
+ {n:67,t:"1 kg de aluminio listo para vender",d:"El aluminio es de los residuos que mejor se pagan en centros de acopio."},
+ {n:100,t:"300 horas de televisión",d:"Cada lata reciclada ahorra la energía de ~3 h de TV."},
+ {n:670,t:"10 kg de aluminio",d:"Un lote que ya vale la pena llevar al centro de acopio."},
+ {n:1000,t:"Fondo para un contenedor nuevo",d:"≈ 15 kg de aluminio: la venta se reinvierte en otro EcoCan."},
+ {n:3000,t:"Un EcoCan por edificio",d:"≈ 45 kg de aluminio y ≈ 630 kWh ahorrados."}];
+let S={b:0,l:0};
+const $=id=>document.getElementById(id),fmt=(x,d=0)=>x.toLocaleString("es-MX",{maximumFractionDigits:d,minimumFractionDigits:d});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function goalHTML(list,c){return list.map(g=>{const p=Math.min(100,c/g.n*100),ok=c>=g.n;
+ return `<div class="g${ok?" done":""}"><h3>${esc(g.t)}</h3><span class="tag">${ok?"¡Logrado!":fmt(c)+" / "+fmt(g.n)}</span><p>${esc(g.d)}</p><div class="meter"><i style="width:${p}%"></i></div></div>`}).join("")}
+function render(){
+ const b=S.b,l=S.l,t=b+l;
+ $("nb").textContent=fmt(b);$("nl").textContent=fmt(l);$("total").textContent=fmt(t);
+ const kwh=b*F.b.kwh+l*F.l.kwh,co2=b*F.b.co2+l*F.l.co2,kg=(b*F.b.g+l*F.l.g)/1000;
+ const I=[[fmt(co2,1)+" kg","de CO₂ que no se emitieron"],[fmt(kwh,1)+" kWh","de energía ahorrada"],[fmt(kwh/0.07)+" h","de televisión encendida con esa energía"],[fmt(kwh/0.015),"cargas completas de celular"],[fmt(co2/0.12,1)+" km","de auto que se compensan"],[fmt(kg,1)+" kg","de residuos fuera del relleno sanitario"]];
+ $("imp").innerHTML=I.map(x=>`<div class="k"><b>${x[0]}</b><span>${x[1]}</span></div>`).join("");
+ $("gb").innerHTML=goalHTML(GB,b);$("gl2").innerHTML=goalHTML(GL,l);
+ const all=[...GB.map(g=>({...g,c:b,k:"botellas"})),...GL.map(g=>({...g,c:l,k:"latas"}))].filter(g=>g.c<g.n).sort((a,z)=>a.c/a.n<z.c/z.n?1:-1);
+ const nx=all[0],p=nx?nx.c/nx.n:1,h=264*p;
+ const r=$("lvl");r.setAttribute("y",342-h);r.setAttribute("height",h);
+ $("pct").textContent=Math.round(p*100)+"%";
+ $("nx").textContent=nx?("Meta: "+nx.t).slice(0,34):"¡Todas las metas logradas!";
+}
+function saveLocal(){try{localStorage.setItem("ecocan",JSON.stringify(S))}catch(e){}}
+function loadLocal(){try{const v=JSON.parse(localStorage.getItem("ecocan")||"null");if(v)S={b:+v.b||0,l:+v.l||0}}catch(e){}}
+function push(){saveLocal();render();$("st").textContent="Guardado ✓"}
+let tm=null;
+function change(t,n){S[t]=Math.max(0,S[t]+n);render();saveLocal();clearTimeout(tm);tm=setTimeout(()=>{tm=null;push()},600)}
+document.querySelectorAll("button[data-t]").forEach(x=>x.addEventListener("click",()=>change(x.dataset.t,+x.dataset.n)));
+$("rst").addEventListener("click",()=>$("cf").classList.add("on"));
+$("no").addEventListener("click",()=>$("cf").classList.remove("on"));
+$("yes").addEventListener("click",()=>{S={b:0,l:0};$("cf").classList.remove("on");push()});
+loadLocal();render();
+$("st").textContent="Listo para contar";
+}
+</script>
+</body>
+</html>
